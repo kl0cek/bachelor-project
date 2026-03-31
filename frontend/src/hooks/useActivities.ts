@@ -58,8 +58,11 @@ export const useActivities = (missionId?: string, date?: string) => {
   const createActivity = async (data: CreateActivityRequest) => {
     const newActivity = await activityService.createActivity(data);
 
-    setActivities((prev) => [...prev, newActivity]);
-    if (cacheKey) activityCache.set(cacheKey, [...activities, newActivity]);
+    setActivities((prev) => {
+      const updated = [...prev, newActivity];
+      if (cacheKey) activityCache.set(cacheKey, updated);
+      return updated;
+    });
 
     return newActivity;
   };
@@ -67,12 +70,11 @@ export const useActivities = (missionId?: string, date?: string) => {
   const updateActivity = async (id: string, updates: Partial<CreateActivityRequest>) => {
     const updated = await activityService.updateActivity(id, updates);
 
-    setActivities((prev) => prev.map((a) => (a.id === id ? updated : a)));
-    if (cacheKey)
-      activityCache.set(
-        cacheKey,
-        activities.map((a) => (a.id === id ? updated : a))
-      );
+    setActivities((prev) => {
+      const next = prev.map((a) => (a.id === id ? updated : a));
+      if (cacheKey) activityCache.set(cacheKey, next);
+      return next;
+    });
 
     return updated;
   };
@@ -80,12 +82,11 @@ export const useActivities = (missionId?: string, date?: string) => {
   const deleteActivity = async (id: string) => {
     await activityService.deleteActivity(id);
 
-    setActivities((prev) => prev.filter((a) => a.id !== id));
-    if (cacheKey)
-      activityCache.set(
-        cacheKey,
-        activities.filter((a) => a.id !== id)
-      );
+    setActivities((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      if (cacheKey) activityCache.set(cacheKey, next);
+      return next;
+    });
   };
 
   return {

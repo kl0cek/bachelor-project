@@ -4,7 +4,6 @@ export type ToastType = 'success' | 'error' | 'info' | 'warning';
 export interface User {
   id: string;
   username: string;
-  password: string;
   role: UserRole;
   fullName: string;
   email?: string;

@@ -5,12 +5,11 @@ import type {
   UpdateUserBackendRequest,
   UserFiltersBackend,
 } from '../types/apiTypes';
-import type { User } from '../types/auth';
+import type { User } from '../types/types';
 
 interface BackendUser {
   id: string;
   username: string;
-  password: string;
   full_name: string;
   email?: string;
   role: string;
@@ -36,7 +35,6 @@ const mapBackendUserToFrontend = (backendUser: BackendUser): User => {
   return {
     id: backendUser.id,
     username: backendUser.username,
-    password: backendUser.password,
     fullName: backendUser.full_name,
     email: backendUser.email,
     role: backendUser.role as User['role'],

@@ -3,22 +3,7 @@ import { activityService } from '../services/activity.service';
 import { successResponse } from '../utils/response';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { BadRequestError } from '../utils/errors';
-import path from 'path';
-import fs from 'fs';
-
-const deleteFile = (filePath: string): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    const fullPath = path.join(process.cwd(), filePath);
-    fs.unlink(fullPath, (err) => {
-      if (err && err.code !== 'ENOENT') {
-        console.error('Error deleting file:', err);
-        reject(err);
-      } else {
-        resolve();
-      }
-    });
-  });
-};
+import { deleteFile } from '../middleware/upload.middleware';
 
 export class ActivityController {
   async getByMissionAndDate(req: Request, res: Response, next: NextFunction) {
@@ -86,27 +71,12 @@ export class ActivityController {
   async update(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const { id } = req.params;
-      const updateData = req.body;
-      const userId = req.user!.id;
+      const userId = req.userId!;
 
-      console.log('=== UPDATE ACTIVITY REQUEST ===');
-      console.log('Activity ID:', id);
-      console.log('User ID:', userId);
-      console.log('Update Data:', JSON.stringify(updateData, null, 2));
-      console.log('Update Data Types:', {
-        name: typeof updateData.name,
-        date: typeof updateData.date,
-        start_hour: typeof updateData.start_hour,
-        duration: typeof updateData.duration,
-        type: typeof updateData.type,
-      });
       const activity = await activityService.updateActivity(id, req.body, userId);
 
       res.json(successResponse(activity, 'Activity updated'));
     } catch (error) {
-      console.error('=== UPDATE ACTIVITY ERROR ===');
-      console.error('Error:', error);
-      console.error('Request body:', req.body);
       next(error);
     }
   }

@@ -21,17 +21,17 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
-    https: {
+    https: fs.existsSync('./localhost+1-key.pem') ? {
       key: fs.readFileSync('./localhost+1-key.pem'),
       cert: fs.readFileSync('./localhost+1.pem'),
-    },
+    } : undefined,
     proxy: {
-    '/api': {
-      target: process.env.VITE_SERVER_URL || 'https://192.168.0.100:3000',
-      changeOrigin: true,
-      secure: false,
+      '/api': {
+        target: process.env.VITE_SERVER_URL || 'https://192.168.0.100:3000',
+        changeOrigin: true,
+        secure: false,
+      }
     }
-  }
   },
   
   resolve: {

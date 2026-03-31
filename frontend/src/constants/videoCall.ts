@@ -1,6 +1,7 @@
 import type { VideoCallState, DelayConfig } from '../types/videoCall';
 
-export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'https://localhost:3000';
+const envSocketUrl = import.meta.env.VITE_SOCKET_URL;
+export const SOCKET_URL = envSocketUrl !== undefined && envSocketUrl !== '' ? envSocketUrl : 'https://localhost:3000';
 
 export const DEFAULT_DELAY_CONFIG: DelayConfig = {
   enabled: false,

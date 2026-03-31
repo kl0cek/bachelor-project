@@ -173,51 +173,16 @@ class ActivityService {
       throw new BadRequestError('Too many recurrence instances (max 365)');
     }
 
-    const parentActivity = this.activityRepository.create({
-      crew_member_id: data.crew_member_id,
-      mission_id: data.mission_id,
-      name: data.name,
-      date: startDate,
-      start_hour: data.start_hour,
-      duration: data.duration,
-      type: data.type,
-      priority: data.priority,
-      mission: data.mission,
-      description: data.description,
-      equipment: data.equipment,
-      created_by: userId,
-      is_recurring: true,
-      recurrence_type: type,
-      recurrence_interval: interval,
-      recurrence_days_of_week: daysOfWeek,
-      recurrence_end_date: recurEndDate,
-    });
+    const queryRunner = AppDataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
 
-    const savedParent = await this.activityRepository.save(parentActivity);
-
-    const instances: Activity[] = [];
-    const conflictDates: string[] = [];
-
-    for (const date of dates) {
-      const dateStr = date.toISOString().split('T')[0];
-
-      const hasConflict = await this.checkTimeConflict(
-        data.crew_member_id,
-        dateStr,
-        data.start_hour,
-        data.duration
-      );
-
-      if (hasConflict) {
-        conflictDates.push(dateStr);
-        continue;
-      }
-
-      const instance = this.activityRepository.create({
+    try {
+      const parentActivity = queryRunner.manager.create(Activity, {
         crew_member_id: data.crew_member_id,
         mission_id: data.mission_id,
         name: data.name,
-        date: date,
+        date: startDate,
         start_hour: data.start_hour,
         duration: data.duration,
         type: data.type,
@@ -226,29 +191,77 @@ class ActivityService {
         description: data.description,
         equipment: data.equipment,
         created_by: userId,
-        is_recurring: false,
-        parent_activity_id: savedParent.id,
+        is_recurring: true,
+        recurrence_type: type,
+        recurrence_interval: interval,
+        recurrence_days_of_week: daysOfWeek,
+        recurrence_end_date: recurEndDate,
       });
 
-      instances.push(instance);
+      const savedParent = await queryRunner.manager.save(Activity, parentActivity);
+
+      const instances: Activity[] = [];
+      const conflictDates: string[] = [];
+
+      for (const date of dates) {
+        const dateStr = date.toISOString().split('T')[0];
+
+        const hasConflict = await this.checkTimeConflict(
+          data.crew_member_id,
+          dateStr,
+          data.start_hour,
+          data.duration
+        );
+
+        if (hasConflict) {
+          conflictDates.push(dateStr);
+          continue;
+        }
+
+        const instance = queryRunner.manager.create(Activity, {
+          crew_member_id: data.crew_member_id,
+          mission_id: data.mission_id,
+          name: data.name,
+          date: date,
+          start_hour: data.start_hour,
+          duration: data.duration,
+          type: data.type,
+          priority: data.priority,
+          mission: data.mission,
+          description: data.description,
+          equipment: data.equipment,
+          created_by: userId,
+          is_recurring: false,
+          parent_activity_id: savedParent.id,
+        });
+
+        instances.push(instance);
+      }
+
+      const savedInstances = await queryRunner.manager.save(Activity, instances);
+
+      await queryRunner.commitTransaction();
+
+      await auditService.log({
+        userId,
+        action: 'create_recurring_activity',
+        resourceType: 'activity',
+        resourceId: savedParent.id,
+        changes: {
+          ...data,
+          instancesCreated: savedInstances.length,
+          conflictsSkipped: conflictDates.length,
+          conflictDates,
+        },
+      });
+
+      return [savedParent, ...savedInstances];
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
     }
-
-    const savedInstances = await this.activityRepository.save(instances);
-
-    await auditService.log({
-      userId,
-      action: 'create_recurring_activity',
-      resourceType: 'activity',
-      resourceId: savedParent.id,
-      changes: {
-        ...data,
-        instancesCreated: savedInstances.length,
-        conflictsSkipped: conflictDates.length,
-        conflictDates,
-      },
-    });
-
-    return [savedParent, ...savedInstances];
   }
 
   private generateRecurringDates(

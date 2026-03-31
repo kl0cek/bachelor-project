@@ -27,7 +27,7 @@ export const AppDataSource = new DataSource({
   password: databaseUrl ? undefined : process.env.DB_PASSWORD || 'password',
   database: databaseUrl ? undefined : process.env.DB_NAME || 'mission_control',
 
-  ssl: isProduction ? { rejectUnauthorized: false } : false,
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 
   entities: [
     User,
@@ -43,14 +43,10 @@ export const AppDataSource = new DataSource({
   ],
 
   migrations: [
-    isProduction
-      ? path.join(__dirname, 'migrations', '**', '*.js')
-      : path.join(__dirname, '..', 'migrations', '**', '*.ts'),
+    path.join(__dirname, '..', 'migrations', '**', isProduction ? '*.js' : '*.ts'),
   ],
   subscribers: [
-    isProduction
-      ? path.join(__dirname, 'subscribers', '**', '*.js')
-      : path.join(__dirname, '..', 'subscribers', '**', '*.ts'),
+    path.join(__dirname, '..', 'subscribers', '**', isProduction ? '*.js' : '*.ts'),
   ],
   synchronize: process.env.DB_SYNC === 'true' && !isProduction,
 

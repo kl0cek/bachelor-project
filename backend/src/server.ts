@@ -3,6 +3,7 @@ import app from './index';
 import fs from 'fs';
 import path from 'path';
 import https from 'https';
+import http from 'http';
 import { initializeDatabase } from './config/database';
 import { initializeSocket } from './config/socket';
 import { logger } from './config/logger';
@@ -11,27 +12,36 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT) || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
-
-const options = {
-  key: fs.readFileSync(path.join(__dirname, './certs/localhost+1-key.pem')),
-  cert: fs.readFileSync(path.join(__dirname, './certs/localhost+1.pem')),
-};
+const USE_HTTPS = process.env.USE_HTTPS !== 'false';
 
 async function startServer() {
   try {
     await initializeDatabase();
     logger.info('Database initialized successfully');
 
-    const httpsServer = https.createServer(options, app); //options
+    let server: https.Server | http.Server;
 
-    initializeSocket(httpsServer);
+    if (USE_HTTPS) {
+      const options = {
+        key: fs.readFileSync(path.join(__dirname, './certs/localhost+1-key.pem')),
+        cert: fs.readFileSync(path.join(__dirname, './certs/localhost+1.pem')),
+      };
+      server = https.createServer(options, app);
+    } else {
+      server = http.createServer(app);
+    }
+
+    initializeSocket(server);
     logger.info('Socket.io initialized successfully');
 
-    httpsServer.listen(PORT, '0.0.0.0', () => {
-      logger.info(`Server running in ${NODE_ENV} mode on port ${PORT}`);
-      logger.info(`API available at http://localhost:${PORT}${process.env.API_PREFIX || '/api'}`);
+    server.listen(PORT, '0.0.0.0', () => {
+      const protocol = USE_HTTPS ? 'https' : 'http';
+      logger.info(`Server running in ${NODE_ENV} mode on port ${PORT} (${protocol})`);
+      logger.info(
+        `API available at ${protocol}://localhost:${PORT}${process.env.API_PREFIX || '/api'}`
+      );
       logger.info(`WebSocket available at ws://localhost:${PORT}`);
-      logger.info(`Health check at http://localhost:${PORT}/health`);
+      logger.info(`Health check at ${protocol}://localhost:${PORT}/health`);
     });
   } catch (error) {
     logger.error('Failed to start server:', error);

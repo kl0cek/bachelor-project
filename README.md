@@ -1,10 +1,10 @@
 # Mission Control - Bachelor Project
 
-A comprehensive mission management and activity tracking system with real-time video communication capabilities. Built with a modern full-stack architecture combining React, TypeScript, Express, and PostgreSQL.
+A comprehensive mission management and activity tracking system with real-time video communication capabilities. Built with a full-stack architecture combining React, TypeScript, Express, and PostgreSQL.
 
 ## Project Overview
 
-Mission Control is an intelligent task and mission scheduling system designed for teams requiring real-time coordination, resource allocation, and activity tracking. The system supports user roles (Astronaut, Operator, Admin, Viewer) with granular permission controls, WebRTC-based video communication, and detailed audit logging.
+Mission Control is an  task and mission scheduling system designed for teams requiring real-time coordination, resource allocation, and activity tracking. The system supports user roles (Astronaut, Operator, Admin, Viewer) with granular permission controls, WebRTC-based video communication, and detailed audit logging.
 
 ## Architecture
 

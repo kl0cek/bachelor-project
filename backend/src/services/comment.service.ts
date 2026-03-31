@@ -1,6 +1,8 @@
 import { AppDataSource } from '../config/database';
 import { ActivityComment } from '../entities/ActivityComment.entity';
 import { Activity } from '../entities/Activity.entity';
+import { NotFoundError } from '../utils/errors';
+import { auditService } from './audit.service';
 
 interface CreateCommentData {
   activity_id: string;
@@ -16,22 +18,8 @@ class CommentService {
   private commentRepository = AppDataSource.getRepository(ActivityComment);
   private activityRepository = AppDataSource.getRepository(Activity);
 
-  async getByActivity(activityId: string) {
-    const activity = await this.activityRepository.findOne({
-      where: { id: activityId },
-    });
-
-    if (!activity) {
-      throw new Error('Activity not found');
-    }
-
-    const comments = await this.commentRepository.find({
-      where: { activity_id: activityId },
-      relations: ['user'],
-      order: { created_at: 'ASC' },
-    });
-
-    return comments.map((comment) => ({
+  private mapComment(comment: ActivityComment) {
+    return {
       id: comment.id,
       activity_id: comment.activity_id,
       user_id: comment.user_id,
@@ -41,14 +29,29 @@ class CommentService {
       username: comment.user.username,
       full_name: comment.user.full_name,
       role: comment.user.role,
-    }));
+    };
+  }
+
+  async getByActivity(activityId: string) {
+    const activity = await this.activityRepository.findOne({
+      where: { id: activityId },
+    });
+
+    if (!activity) {
+      throw new NotFoundError('Activity not found');
+    }
+
+    const comments = await this.commentRepository.find({
+      where: { activity_id: activityId },
+      relations: ['user'],
+      order: { created_at: 'ASC' },
+    });
+
+    return comments.map((c) => this.mapComment(c));
   }
 
   async getById(commentId: string) {
-    const comment = await this.commentRepository.findOne({
-      where: { id: commentId },
-    });
-    return comment;
+    return this.commentRepository.findOne({ where: { id: commentId } });
   }
 
   async create(data: CreateCommentData) {
@@ -57,7 +60,7 @@ class CommentService {
     });
 
     if (!activity) {
-      throw new Error('Activity not found');
+      throw new NotFoundError('Activity not found');
     }
 
     const comment = this.commentRepository.create({
@@ -66,28 +69,26 @@ class CommentService {
       comment: data.comment,
     });
 
-    const savedComment = await this.commentRepository.save(comment);
+    const saved = await this.commentRepository.save(comment);
 
     const commentWithUser = await this.commentRepository.findOne({
-      where: { id: savedComment.id },
+      where: { id: saved.id },
       relations: ['user'],
     });
 
     if (!commentWithUser) {
-      throw new Error('Failed to retrieve created comment');
+      throw new NotFoundError('Comment not found after creation');
     }
 
-    return {
-      id: commentWithUser.id,
-      activity_id: commentWithUser.activity_id,
-      user_id: commentWithUser.user_id,
-      comment: commentWithUser.comment,
-      created_at: commentWithUser.created_at,
-      updated_at: commentWithUser.updated_at,
-      username: commentWithUser.user.username,
-      full_name: commentWithUser.user.full_name,
-      role: commentWithUser.user.role,
-    };
+    await auditService.log({
+      userId: data.user_id,
+      action: 'create_comment',
+      resourceType: 'comment',
+      resourceId: saved.id,
+      changes: { activity_id: data.activity_id },
+    });
+
+    return this.mapComment(commentWithUser);
   }
 
   async update(commentId: string, data: UpdateCommentData) {
@@ -96,9 +97,10 @@ class CommentService {
     });
 
     if (!comment) {
-      throw new Error('Comment not found');
+      throw new NotFoundError('Comment not found');
     }
 
+    const originalComment = comment.comment;
     comment.comment = data.comment;
     const updated = await this.commentRepository.save(comment);
 
@@ -108,34 +110,39 @@ class CommentService {
     });
 
     if (!commentWithUser) {
-      throw new Error('Failed to retrieve updated comment');
+      throw new NotFoundError('Comment not found after update');
     }
 
-    return {
-      id: commentWithUser.id,
-      activity_id: commentWithUser.activity_id,
-      user_id: commentWithUser.user_id,
-      comment: commentWithUser.comment,
-      created_at: commentWithUser.created_at,
-      updated_at: commentWithUser.updated_at,
-      username: commentWithUser.user.username,
-      full_name: commentWithUser.user.full_name,
-      role: commentWithUser.user.role,
-    };
+    await auditService.log({
+      userId: comment.user_id,
+      action: 'update_comment',
+      resourceType: 'comment',
+      resourceId: commentId,
+      changes: { before: { comment: originalComment }, after: { comment: data.comment } },
+    });
+
+    return this.mapComment(commentWithUser);
   }
 
   async delete(commentId: string) {
-    const result = await this.commentRepository.delete(commentId);
+    const comment = await this.commentRepository.findOne({ where: { id: commentId } });
 
-    if (result.affected === 0) {
-      throw new Error('Comment not found');
+    if (!comment) {
+      throw new NotFoundError('Comment not found');
     }
+
+    await this.commentRepository.delete(commentId);
+
+    await auditService.log({
+      userId: comment.user_id,
+      action: 'delete_comment',
+      resourceType: 'comment',
+      resourceId: commentId,
+    });
   }
 
   async getCountByActivity(activityId: string): Promise<number> {
-    return this.commentRepository.count({
-      where: { activity_id: activityId },
-    });
+    return this.commentRepository.count({ where: { activity_id: activityId } });
   }
 
   async getByUser(userId: string) {

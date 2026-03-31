@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router';
 import { useEffect, useState } from 'react';
-import type { User } from '../types/auth';
+import type { User } from '../types/types';
 import { ROLE_PERMISSIONS } from '../utils/auth';
 
 interface ProtectedRouteProps {

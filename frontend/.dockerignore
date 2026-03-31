@@ -1,6 +1,9 @@
 node_modules
-build
-.gitignore
+dist
+.env
+*.pem
 *.md
-Dockerfile
-.dockerignore
+.git
+.gitignore
+eslint.config.js
+.prettierrc

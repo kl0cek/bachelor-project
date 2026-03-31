@@ -4,6 +4,7 @@ import { VideoSession } from '../entities/VideoSession.entity';
 import { Mission } from '../entities/Mission.entity';
 import { NotFoundError, BadRequestError } from '../utils/errors';
 import { IsNull } from 'typeorm';
+import { auditService } from './audit.service';
 
 export interface UpdateDelayDto {
   delay_seconds: number;
@@ -38,7 +39,17 @@ export class VideoRoomService {
       delay_enabled: false,
     });
 
-    return await this.videoRoomRepository.save(room);
+    const saved = await this.videoRoomRepository.save(room);
+
+    await auditService.log({
+      userId,
+      action: 'create_video_room',
+      resourceType: 'video_room',
+      resourceId: saved.id,
+      changes: { mission_id: missionId, room_name: saved.room_name },
+    });
+
+    return saved;
   }
 
   async getRoomById(roomId: string): Promise<VideoRoom> {
@@ -82,7 +93,15 @@ export class VideoRoomService {
       { left_at: new Date() }
     );
 
-    return await this.videoRoomRepository.save(room);
+    const ended = await this.videoRoomRepository.save(room);
+
+    await auditService.log({
+      action: 'end_video_room',
+      resourceType: 'video_room',
+      resourceId: roomId,
+    });
+
+    return ended;
   }
 
   async updateDelay(roomId: string, updateDelayDto: UpdateDelayDto): Promise<VideoRoom> {

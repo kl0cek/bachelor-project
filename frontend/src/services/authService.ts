@@ -1,6 +1,7 @@
 import { apiClient } from '../api/client';
 import type { BackendUser } from '../types/apiTypes';
 import type { User, UserRole } from '../types/types';
+import { ROLE_PERMISSIONS } from '../utils/auth';
 
 export interface LoginCredentials {
   username: string;
@@ -24,28 +25,7 @@ interface LoginResponse {
   };
 }
 
-export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
-  admin: [
-    'create_mission',
-    'edit_mission',
-    'delete_mission',
-    'manage_crew',
-    'view_schedule',
-    'manage_activities',
-    'manage_users',
-    'view_all_missions',
-  ],
-  operator: [
-    'create_mission',
-    'edit_mission',
-    'manage_crew',
-    'view_schedule',
-    'manage_activities',
-    'view_all_missions',
-  ],
-  astronaut: ['view_schedule', 'view_own_activities', 'edit_own_activities'],
-  viewer: ['view_schedule', 'view_all_missions'],
-};
+export { ROLE_PERMISSIONS };
 
 class AuthService {
   private currentUser: User | null = null;
@@ -65,7 +45,6 @@ class AuthService {
       const mappedUser: User = {
         id: user.id,
         username: user.username,
-        password: '',
         role: user.role as UserRole,
         fullName: user.full_name,
         email: user.email,
@@ -122,7 +101,6 @@ class AuthService {
       const mappedUser: User = {
         id: user.id,
         username: user.username,
-        password: '',
         role: user.role as UserRole,
         fullName: user.full_name,
         email: user.email,
@@ -170,7 +148,7 @@ class AuthService {
     const user = this.getCurrentUser();
     if (!user) return false;
 
-    const permissions = ROLE_PERMISSIONS[user.role] || [];
+    const permissions = ROLE_PERMISSIONS[user.role]?.permissions || [];
     return permissions.includes(permission);
   }
 

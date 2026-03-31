@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { videoRoomService } from '../services/videoRoom.service';
+import { successResponse } from '../utils/response';
 
 export class VideoRoomController {
   async createRoom(req: Request, res: Response, next: NextFunction) {
@@ -8,11 +9,7 @@ export class VideoRoomController {
       const userId = req.userId!;
 
       const room = await videoRoomService.createRoom(missionId, userId, roomName);
-
-      res.status(201).json({
-        success: true,
-        data: room,
-      });
+      res.status(201).json(successResponse(room));
     } catch (error) {
       next(error);
     }
@@ -24,11 +21,7 @@ export class VideoRoomController {
       const userId = req.userId!;
 
       const room = await videoRoomService.getOrCreateRoomForMission(missionId, userId);
-
-      res.json({
-        success: true,
-        data: room,
-      });
+      res.json(successResponse(room));
     } catch (error) {
       next(error);
     }
@@ -39,11 +32,7 @@ export class VideoRoomController {
       const { roomId } = req.params;
 
       const room = await videoRoomService.getRoomById(roomId);
-
-      res.json({
-        success: true,
-        data: room,
-      });
+      res.json(successResponse(room));
     } catch (error) {
       next(error);
     }
@@ -54,11 +43,7 @@ export class VideoRoomController {
       const { roomId } = req.params;
 
       const room = await videoRoomService.endRoom(roomId);
-
-      res.json({
-        success: true,
-        data: room,
-      });
+      res.json(successResponse(room));
     } catch (error) {
       next(error);
     }
@@ -74,14 +59,13 @@ export class VideoRoomController {
         delay_enabled: Boolean(delay_enabled),
       });
 
-      res.json({
-        success: true,
-        data: {
+      res.json(
+        successResponse({
           id: room.id,
           delay_seconds: room.delay_seconds,
           delay_enabled: room.delay_enabled,
-        },
-      });
+        })
+      );
     } catch (error) {
       next(error);
     }
@@ -92,11 +76,7 @@ export class VideoRoomController {
       const { roomId } = req.params;
 
       const delayConfig = await videoRoomService.getDelayConfig(roomId);
-
-      res.json({
-        success: true,
-        data: delayConfig,
-      });
+      res.json(successResponse(delayConfig));
     } catch (error) {
       next(error);
     }
@@ -107,11 +87,7 @@ export class VideoRoomController {
       const { roomId } = req.params;
 
       const sessions = await videoRoomService.getActiveSessions(roomId);
-
-      res.json({
-        success: true,
-        data: sessions,
-      });
+      res.json(successResponse(sessions));
     } catch (error) {
       next(error);
     }
@@ -122,11 +98,7 @@ export class VideoRoomController {
       const { missionId } = req.params;
 
       const rooms = await videoRoomService.getRoomHistory(missionId);
-
-      res.json({
-        success: true,
-        data: rooms,
-      });
+      res.json(successResponse(rooms));
     } catch (error) {
       next(error);
     }

@@ -1,0 +1,12 @@
+node_modules
+prod
+logs
+uploads
+src/certs
+.env
+*.md
+.git
+.gitignore
+eslint.config.mjs
+.prettierrc
+nodemon.json

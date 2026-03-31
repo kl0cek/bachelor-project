@@ -9,6 +9,6 @@ export { TaskForm } from './taskForm/TaskForm';
 export { TimelineView } from './timelineView/TimelineView';
 export { DayHeader } from './DayHeader';
 export { AuthGuard } from './AuthGuard';
-export { ErrorBoundary } from './ErrorBoundry';
+export { ErrorBoundary } from './ErrorBoundary';
 export { PDFViewer } from './PDFViewer/PDFViewer';
 export { ProtectedRoute } from './ProtectedRoute';

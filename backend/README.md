@@ -29,7 +29,7 @@ The backend provides:
 - **Task Scheduling**: Available for background jobs
 - **Dev Tools**: Nodemon, ts-node, Jest
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
 backend/
@@ -187,7 +187,7 @@ Compiles TypeScript to JavaScript in the `prod/` directory.
 npm run start
 ```
 
-## 📦 Available Scripts
+## Available Scripts
 
 ```bash
 npm run dev                 # Start dev server with nodemon and ts-node
@@ -470,7 +470,7 @@ AuditLog: {
 }
 ```
 
-## 🔄 Database Synchronization
+## Database Synchronization
 
 In development, database synchronization can be enabled in `.env`:
 
